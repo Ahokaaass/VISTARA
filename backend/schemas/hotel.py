@@ -33,3 +33,52 @@ class HotelResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+
+class HotelUpdate(BaseModel):
+
+    hotel_name: Optional[str] = Field(
+        default=None,
+        min_length=2,
+        max_length=150
+    )
+
+    description: Optional[str] = None
+
+    address: Optional[str] = Field(
+        default=None,
+        min_length=5,
+        max_length=255
+    )
+
+    city: Optional[str] = Field(
+        default=None,
+        min_length=2,
+        max_length=100
+    )
+
+    state: Optional[str] = Field(
+        default=None,
+        min_length=2,
+        max_length=100
+    )
+
+    country: Optional[str] = Field(
+        default=None,
+        min_length=2,
+        max_length=100
+    )
+
+    star_rating: Optional[float] = Field(
+        default=None,
+        ge=0,
+        le=5
+    )
+
+    contact_email: Optional[EmailStr] = None
+
+    contact_phone: Optional[str] = Field(
+        default=None,
+        max_length=15
+    )
