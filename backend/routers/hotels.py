@@ -6,7 +6,7 @@ from database import get_db
 from models.hotel import Hotel
 from models.hotel_owner import HotelOwner
 from models.user import User
-from schemas.hotel import HotelCreate, HotelResponse
+from schemas.hotel import HotelCreate, HotelResponse, HotelUpdate
 from routers.auth import get_current_user
 
 router = APIRouter(
@@ -99,3 +99,80 @@ def get_my_hotels(
     ).order_by(Hotel.created_at.desc()).all()
 
     return hotels
+
+
+# Update an existing hotel
+@router.put("/{hotel_id}", response_model=HotelResponse)
+def update_hotel(
+    hotel_id: int,
+    hotel_data: HotelUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    # Only hotel owners can update hotels
+    if current_user.role != "hotel_owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only hotel owners can update hotels."
+        )
+
+    # Find the logged-in owner's profile
+    owner = db.query(HotelOwner).filter(
+        HotelOwner.user_id == current_user.id
+    ).first()
+
+    if owner is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Hotel owner profile not found."
+        )
+
+    # Find the hotel belonging to this owner
+    hotel = db.query(Hotel).filter(
+        Hotel.id == hotel_id,
+        Hotel.owner_id == owner.id
+    ).first()
+
+    if hotel is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Hotel not found."
+        )
+
+    # Get only the fields supplied by the user
+    update_data = hotel_data.model_dump(exclude_unset=True)
+
+    # Prevent null values in mandatory database columns
+    required_fields = [
+        "hotel_name",
+        "address",
+        "city",
+        "state",
+        "country"
+    ]
+
+    for field in required_fields:
+        if field in update_data and update_data[field] is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"{field} cannot be empty."
+            )
+
+    try:
+        # Update only the supplied fields
+        for field, value in update_data.items():
+            setattr(hotel, field, value)
+
+        db.commit()
+        db.refresh(hotel)
+
+        return hotel
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to update hotel. Please try again."
+        )
