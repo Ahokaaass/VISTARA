@@ -6,6 +6,7 @@ from routers.auth import router as auth_router
 from routers.reviews import router as reviews_router
 from routers.hotels import router as hotels_router
 from routers.admin import router as admin_router
+from routers.uploads import router as uploads_router
 
 from database import Base, engine
 from models import (
@@ -43,6 +44,7 @@ app.include_router(rooms_router)
 app.include_router(reviews_router)
 app.include_router(hotels_router)
 app.include_router(admin_router)
+app.include_router(uploads_router)
 
 @app.get("/")
 def home():
