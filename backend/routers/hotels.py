@@ -6,6 +6,9 @@ from database import get_db
 from models.hotel import Hotel
 from models.hotel_owner import HotelOwner
 from models.user import User
+from models.room import Room
+from models.booking import Booking
+from models.review import Review
 from schemas.hotel import HotelCreate, HotelResponse, HotelUpdate
 from routers.auth import get_current_user
 
@@ -175,4 +178,93 @@ def update_hotel(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unable to update hotel. Please try again."
+        )
+
+
+# Delete an existing hotel
+@router.delete("/{hotel_id}")
+def delete_hotel(
+    hotel_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    # Only hotel owners can delete hotels
+    if current_user.role != "hotel_owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only hotel owners can delete hotels."
+        )
+
+    # Find the hotel owner's profile
+    owner = db.query(HotelOwner).filter(
+        HotelOwner.user_id == current_user.id
+    ).first()
+
+    if owner is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Hotel owner profile not found."
+        )
+
+    # Find the hotel belonging to this owner
+    hotel = db.query(Hotel).filter(
+        Hotel.id == hotel_id,
+        Hotel.owner_id == owner.id
+    ).first()
+
+    if hotel is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Hotel not found."
+        )
+
+    # Check whether the hotel has existing bookings
+    existing_booking = db.query(Booking).filter(
+        Booking.hotel_id == hotel_id
+    ).first()
+
+    if existing_booking:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This hotel has booking records and cannot be deleted."
+        )
+
+    # Protect existing customer reviews
+    existing_review = db.query(Review).filter(
+        Review.hotel_id == hotel_id
+    ).first()
+
+    if existing_review:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This hotel has customer reviews and cannot be deleted."
+        )
+
+    # Check whether rooms are still registered
+    existing_room = db.query(Room).filter(
+        Room.hotel_id == hotel_id
+    ).first()
+
+    if existing_room:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Please remove the hotel's rooms before deleting it."
+        )
+
+    try:
+        db.delete(hotel)
+        db.commit()
+
+        return {
+            "message": "Hotel deleted successfully.",
+            "hotel_id": hotel_id
+        }
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to delete hotel."
         )
