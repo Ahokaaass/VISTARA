@@ -1,4 +1,4 @@
-
+import "./HotelOwnerDashboard.css";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
@@ -17,6 +17,7 @@ import {
   Star,
   RefreshCw,
   Trash2,
+  Pencil,
 } from "lucide-react";
 
 import API from "../services/api";
@@ -27,6 +28,7 @@ function HotelOwnerDashboard() {
   const [showHotelForm, setShowHotelForm] = useState(false);
   
   const [hotels, setHotels] = useState([]);
+  const [editingHotelId, setEditingHotelId] = useState(null);
   const [rooms, setRooms] = useState([]);
 
   const [loading, setLoading] = useState(true);
@@ -222,7 +224,6 @@ const handleAddHotel = async (event) => {
 
   try {
     const payload = {
-      ...hotelData,
       hotel_name: hotelData.hotel_name.trim(),
       description: hotelData.description.trim() || null,
       address: hotelData.address.trim(),
@@ -234,12 +235,21 @@ const handleAddHotel = async (event) => {
       contact_phone: hotelData.contact_phone.trim() || null,
     };
 
-    await API.post("/hotels/", payload);
+    if (editingHotelId !== null) {
+      // Update existing hotel
+      await API.put(`/hotels/${editingHotelId}`, payload);
 
-    setSuccessMessage(
-      "Hotel registered successfully! Waiting for administrator approval."
-    );
+      setSuccessMessage("Hotel details updated successfully!");
+    } else {
+      // Register new hotel
+      await API.post("/hotels/", payload);
 
+      setSuccessMessage(
+        "Hotel registered successfully! Waiting for administrator approval."
+      );
+    }
+
+    // Reset form
     setHotelData({
       hotel_name: "",
       description: "",
@@ -252,20 +262,87 @@ const handleAddHotel = async (event) => {
       contact_phone: "",
     });
 
+    setEditingHotelId(null);
     setShowHotelForm(false);
 
+    // Refresh dashboard
     await fetchDashboardData();
+
   } catch (err) {
-    console.error("Add hotel error:", err);
+    console.error("Hotel save error:", err);
 
     setFormError(
       err.response?.data?.detail ||
-      "Unable to register hotel. Please try again."
+      "Unable to save hotel details. Please try again."
     );
   } finally {
     setSubmitting(false);
   }
 };
+
+// Open the hotel form with existing details
+const handleEditHotel = (hotel) => {
+  setHotelData({
+    hotel_name: hotel.hotel_name || "",
+    description: hotel.description || "",
+    address: hotel.address || "",
+    city: hotel.city || "",
+    state: hotel.state || "",
+    country: hotel.country || "India",
+    star_rating: String(hotel.star_rating ?? 0),
+    contact_email: hotel.contact_email || "",
+    contact_phone: hotel.contact_phone || "",
+  });
+
+  setEditingHotelId(hotel.id);
+
+  setShowHotelForm(true);
+  setShowRoomForm(false);
+
+  setActiveMenu("My Hotels");
+
+  setFormError("");
+  setSuccessMessage("");
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth",
+  });
+};
+
+// Delete a hotel
+const handleDeleteHotel = async (hotel) => {
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${hotel.hotel_name}"? This action cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  setFormError("");
+  setSuccessMessage("");
+  setSubmitting(true);
+
+  try {
+    await API.delete(`/hotels/${hotel.id}`);
+
+    setSuccessMessage(
+      `${hotel.hotel_name} deleted successfully!`
+    );
+
+    await fetchDashboardData();
+
+  } catch (err) {
+    console.error("Delete hotel error:", err);
+
+    setFormError(
+      err.response?.data?.detail ||
+      "Unable to delete hotel. Please try again."
+    );
+  } finally {
+    setSubmitting(false);
+  }
+};
+
 
   const renderHotelList = () => {
     if (loading) {
@@ -332,6 +409,30 @@ const handleAddHotel = async (event) => {
             >
               {hotel.approval_status}
             </span>
+
+            <div className="owner-hotel-actions">
+
+  <button
+    type="button"
+    className="owner-edit-button"
+    onClick={() => handleEditHotel(hotel)}
+  >
+    <Pencil size={15} />
+    Edit
+  </button>
+
+  <button
+    type="button"
+    className="owner-delete-button"
+    onClick={() => handleDeleteHotel(hotel)}
+    disabled={submitting}
+  >
+    <Trash2 size={15} />
+    Delete
+  </button>
+
+</div>
+
           </div>
         ))}
       </div>
@@ -689,15 +790,29 @@ const handleAddHotel = async (event) => {
           </div>
 
           <button
-            className="owner-add-button"
-            onClick={() => {
-              setActiveMenu("My Hotels");
-              setShowHotelForm(true);
-              setShowRoomForm(false);
-              setFormError("");
-              setSuccessMessage("");
-            }}
-          >
+  className="owner-add-button"
+  onClick={() => {
+    setActiveMenu("My Hotels");
+    setEditingHotelId(null);
+    setShowHotelForm(true);
+    setShowRoomForm(false);
+
+    setHotelData({
+      hotel_name: "",
+      description: "",
+      address: "",
+      city: "",
+      state: "",
+      country: "India",
+      star_rating: "0",
+      contact_email: "",
+      contact_phone: "",
+    });
+
+    setFormError("");
+    setSuccessMessage("");
+  }}
+>
             <Plus size={18} />
             Add New Hotel
           </button>
@@ -730,7 +845,11 @@ const handleAddHotel = async (event) => {
 
 {showHotelForm && (
   <form className="owner-room-form" onSubmit={handleAddHotel}>
-    <h3>Register a New Hotel</h3>
+    <h3>
+  {editingHotelId !== null
+    ? "Edit Hotel Details"
+    : "Register a New Hotel"}
+</h3>
 
     <label>Hotel Name</label>
     <input
@@ -820,9 +939,23 @@ const handleAddHotel = async (event) => {
         type="button"
         className="owner-cancel-button"
         onClick={() => {
-          setShowHotelForm(false);
-          setFormError("");
-        }}
+  setShowHotelForm(false);
+  setEditingHotelId(null);
+  setFormError("");
+  setSuccessMessage("");
+
+  setHotelData({
+    hotel_name: "",
+    description: "",
+    address: "",
+    city: "",
+    state: "",
+    country: "India",
+    star_rating: "0",
+    contact_email: "",
+    contact_phone: "",
+  });
+}}
       >
                 Cancel
               </button>
@@ -832,7 +965,11 @@ const handleAddHotel = async (event) => {
                 className="owner-add-button"
                 disabled={submitting}
               >
-                {submitting ? "Registering..." : "Register Hotel"}
+                {submitting
+  ? "Saving..."
+  : editingHotelId !== null
+    ? "Save Changes"
+    : "Register Hotel"}
               </button>
             </div>
           </form>
