@@ -14,7 +14,8 @@ from models import (
     Hotel,
     Room,
     Booking,
-    Review
+    Review,
+   MediaAsset
 )
 
 # Create all database tables
