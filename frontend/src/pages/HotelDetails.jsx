@@ -8,68 +8,6 @@ import {
   Car, Coffee, Compass, ArrowLeft, Send
 } from "lucide-react";
 
-const hotels = [
-  {
-    id: 1,
-    name: "The Grand Palace Resort",
-    location: "Munnar, Kerala",
-    rating: 4.8,
-    price: 8500,
-    category: "Luxury",
-    image: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=1200",
-    description: "A peaceful luxury escape surrounded by beautiful landscapes. Enjoy elegant rooms, beautiful mountain views and exceptional hospitality.",
-  },
-  {
-    id: 2,
-    name: "Ocean Pearl Resort",
-    location: "Goa, India",
-    rating: 4.6,
-    price: 6500,
-    category: "Beach",
-    image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200",
-    description: "Experience beautiful ocean views and relaxing beach stays.",
-  },
-  {
-    id: 3,
-    name: "Mountain View Retreat",
-    location: "Wayanad, Kerala",
-    rating: 4.5,
-    price: 4200,
-    category: "Nature",
-    image: "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?w=1200",
-    description: "Enjoy a refreshing stay surrounded by green mountains.",
-  },
-  {
-    id: 4,
-    name: "Royal Heritage Hotel",
-    location: "Jaipur, Rajasthan",
-    rating: 4.9,
-    price: 10500,
-    category: "Luxury",
-    image: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1200",
-    description: "Discover traditional architecture and royal hospitality.",
-  },
-  {
-    id: 5,
-    name: "Lakeview Boutique Stay",
-    location: "Alleppey, Kerala",
-    rating: 4.4,
-    price: 3800,
-    category: "Nature",
-    image: "https://images.unsplash.com/photo-1510798831971-661eb04b3739?w=1200",
-    description: "A relaxing escape beside beautiful Kerala backwaters.",
-  },
-  {
-    id: 6,
-    name: "Skyline Grand Hotel",
-    location: "Bangalore, Karnataka",
-    rating: 4.3,
-    price: 5500,
-    category: "City",
-    image: "https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=1200",
-    description: "A comfortable modern stay in the heart of the city.",
-  },
-];
 
 function HotelDetails() {
   const { id } = useParams();
@@ -77,12 +15,36 @@ function HotelDetails() {
   const [reviews, setReviews] = useState([]);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [hotel, setHotel] = useState(null);
+  const [hotelLoading, setHotelLoading] = useState(true);
+  const [hotelError, setHotelError] = useState("");
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewMessage, setReviewMessage] = useState("");
   const [reviewError, setReviewError] = useState("");
 
-  useEffect(() => {
-  fetchReviews();
+ useEffect(() => {
+  const fetchHotelDetails = async () => {
+    try {
+      setHotelLoading(true);
+      setHotelError("");
+
+      const response = await API.get(
+        `/hotels/${id}/details`
+      );
+
+      setHotel(response.data);
+
+    } catch (error) {
+      setHotelError(
+        error.response?.data?.detail ||
+        "Unable to load hotel details."
+      );
+    } finally {
+      setHotelLoading(false);
+    }
+  };
+
+  fetchHotelDetails();
 }, [id]);
 
 const fetchReviews = async () => {
@@ -148,7 +110,22 @@ const handleSubmitReview = async () => {
 
 
 
-  const hotel = hotels.find((item) => item.id === Number(id));
+ if (hotelLoading) {
+  return <div className="hotel-not-found">
+    Loading hotel details...
+  </div>;
+}
+
+if (hotelError || !hotel) {
+  return (
+    <div className="hotel-not-found">
+      <h2>{hotelError || "Hotel not found"}</h2>
+      <button onClick={() => navigate("/explore-hotels")}>
+        Back to Hotels
+      </button>
+    </div>
+  );
+}
 
   if (!hotel) {
     return (
@@ -184,7 +161,7 @@ const handleSubmitReview = async () => {
         <div className="hotel-details-heading">
           <div>
             <span className="explore-eyebrow">
-              {hotel.category.toUpperCase()} STAY
+              HOTEL STAY
             </span>
 
             <h1>{hotel.name}</h1>
@@ -202,8 +179,21 @@ const handleSubmitReview = async () => {
         </div>
 
         <div className="hotel-details-gallery">
-          <img src={hotel.image} alt={hotel.name} />
-        </div>
+  {hotel.images && hotel.images.length > 0 ? (
+    hotel.images.map((image) => (
+      <img
+        key={image.id}
+        src={image.image_url}
+        alt={hotel.name}
+        loading="lazy"
+      />
+    ))
+  ) : (
+    <div className="hotel-image-placeholder">
+      Hotel images coming soon.
+    </div>
+  )}
+</div>
 
         <div className="hotel-details-layout">
 
@@ -323,7 +313,7 @@ const handleSubmitReview = async () => {
             <span>STARTING FROM</span>
 
             <h2>
-              ₹{hotel.price.toLocaleString("en-IN")}
+              ₹{Number(hotel.price || 0).toLocaleString("en-IN")}
               <small> / night</small>
             </h2>
 
