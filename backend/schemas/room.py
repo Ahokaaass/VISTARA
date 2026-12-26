@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, Field
 from typing import Optional
 from datetime import datetime
@@ -14,6 +13,16 @@ class RoomCreate(BaseModel):
     is_available: bool = True
 
 
+class RoomImageResponse(BaseModel):
+    id: int
+    image_url: str
+    media_type: str
+    room_id: Optional[int] = None
+
+    class Config:
+        from_attributes = True
+
+
 class RoomResponse(BaseModel):
     id: int
     hotel_id: int
@@ -24,6 +33,8 @@ class RoomResponse(BaseModel):
     total_rooms: int
     is_available: bool
     created_at: datetime
+
+    images: list[RoomImageResponse] = Field(default_factory=list)
 
     class Config:
         from_attributes = True
