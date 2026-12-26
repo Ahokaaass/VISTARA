@@ -1,6 +1,7 @@
 
 from sqlalchemy import Column, Integer, String, Text, Float, ForeignKey, Boolean, DateTime
 from sqlalchemy.sql import func
+from sqlalchemy.orm import relationship
 
 from database import Base
 
@@ -32,3 +33,8 @@ class Room(Base):
         DateTime(timezone=True),
         server_default=func.now()
     )
+
+    images = relationship(
+    "MediaAsset",
+    back_populates="room"
+)
