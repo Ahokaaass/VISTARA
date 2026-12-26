@@ -53,3 +53,8 @@ class MediaAsset(Base):
         "Hotel",
         back_populates="images"
     )
+
+room = relationship(
+    "Room",
+    back_populates="images"
+)
