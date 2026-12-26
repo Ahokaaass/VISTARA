@@ -11,6 +11,7 @@ from models.booking import Booking
 from models.review import Review
 from schemas.hotel import HotelCreate, HotelResponse, HotelUpdate
 from routers.auth import get_current_user
+from models.media import MediaAsset
 
 router = APIRouter(
     prefix="/hotels",
@@ -102,6 +103,52 @@ def get_my_hotels(
     ).order_by(Hotel.created_at.desc()).all()
 
     return hotels
+
+
+# Get public hotel details with uploaded images
+@router.get("/{hotel_id}/details")
+def get_hotel_details(
+    hotel_id: int,
+    db: Session = Depends(get_db)
+):
+    hotel = db.query(Hotel).filter(
+        Hotel.id == hotel_id,
+        Hotel.approval_status == "approved"
+    ).first()
+
+    if hotel is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Hotel not found or not approved."
+        )
+
+    # Fetch hotel gallery images from PostgreSQL
+    media = db.query(MediaAsset).filter(
+        MediaAsset.hotel_id == hotel_id,
+        MediaAsset.media_type == "hotel",
+        MediaAsset.room_id.is_(None)
+    ).order_by(MediaAsset.created_at.asc()).all()
+
+    return {
+        "id": hotel.id,
+        "name": hotel.hotel_name,
+        "description": hotel.description,
+        "address": hotel.address,
+        "city": hotel.city,
+        "state": hotel.state,
+        "country": hotel.country,
+        "location": f"{hotel.city}, {hotel.state}, {hotel.country}",
+        "rating": hotel.star_rating,
+        "approval_status": hotel.approval_status,
+        "images": [
+            {
+                "id": item.id,
+                "image_url": item.image_url,
+                "media_type": item.media_type
+            }
+            for item in media
+        ]
+    }
 
 
 # Update an existing hotel
