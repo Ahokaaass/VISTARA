@@ -7,6 +7,7 @@ from sqlalchemy import (
     ForeignKey
 )
 from sqlalchemy.sql import func
+from sqlalchemy.orm import relationship
 
 from database import Base
 
@@ -46,4 +47,9 @@ class MediaAsset(Base):
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now()
+    )
+
+    hotel = relationship(
+        "Hotel",
+        back_populates="images"
     )
