@@ -634,9 +634,29 @@ const handleDeleteHotel = async (hotel) => {
                 <div className="owner-room-list">
                   {hotel.rooms.map((room) => (
                     <div className="owner-room-item" key={room.id}>
-                      <div className="owner-room-icon">
-                        <BedDouble size={23} />
-                      </div>
+                     <div className="owner-room-image">
+  {room.images?.find(
+    (image) =>
+      image.media_type === "room" &&
+      Number(image.room_id) === Number(room.id)
+  ) ? (
+    <img
+      src={
+        room.images.find(
+          (image) =>
+            image.media_type === "room" &&
+            Number(image.room_id) === Number(room.id)
+        ).image_url
+      }
+      alt={room.room_type}
+      loading="lazy"
+    />
+  ) : (
+    <div className="owner-room-image-placeholder">
+      <BedDouble size={23} />
+    </div>
+  )}
+</div>
 
                       <div className="owner-room-details">
                         <h4>{room.room_type}</h4>
