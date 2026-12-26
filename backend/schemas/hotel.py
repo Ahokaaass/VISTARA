@@ -4,6 +4,17 @@ from typing import Optional
 from datetime import datetime
 
 
+# Image response schema
+class MediaAssetResponse(BaseModel):
+    id: int
+    image_url: str
+    media_type: str
+    room_id: Optional[int] = None
+
+    class Config:
+        from_attributes = True
+
+
 class HotelCreate(BaseModel):
     hotel_name: str = Field(..., min_length=2, max_length=150)
     description: Optional[str] = None
@@ -31,11 +42,14 @@ class HotelResponse(BaseModel):
     approval_status: str
     created_at: datetime
 
+    # Uploaded hotel and room media
+    images: list[MediaAssetResponse] = Field(default_factory=list)
+
     class Config:
         from_attributes = True
 
 
-
+# Hotel Update Schema
 class HotelUpdate(BaseModel):
 
     hotel_name: Optional[str] = Field(
