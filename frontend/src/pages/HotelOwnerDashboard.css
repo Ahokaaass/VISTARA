@@ -97,3 +97,68 @@
   justify-content: center;
   color: #2f7d64;
 }
+
+.owner-room-image {
+  width: 90px;
+  height: 75px;
+  min-width: 90px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f0f5f2;
+}
+
+.owner-room-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.owner-room-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2f7d64;
+  background: #edf4f0;
+}
+
+.room-card-image {
+  width: 260px;
+  min-width: 260px;
+  height: 210px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #edf4f0;
+}
+
+.room-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.room-image-placeholder {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #2f7d64;
+}
+
+.room-image-thumbnails {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.room-image-thumbnails img {
+  width: 65px;
+  height: 55px;
+  object-fit: cover;
+  border-radius: 7px;
+}
