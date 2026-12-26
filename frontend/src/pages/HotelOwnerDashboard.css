@@ -69,3 +69,31 @@
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+/* Hotel image in owner dashboard */
+
+.owner-hotel-image {
+  width: 110px;
+  height: 100px;
+  min-width: 110px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #eef5f1;
+  flex-shrink: 0;
+}
+
+.owner-hotel-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.owner-hotel-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2f7d64;
+}
