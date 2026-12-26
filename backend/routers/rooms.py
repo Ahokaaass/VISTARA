@@ -9,6 +9,7 @@ from models.hotel_owner import HotelOwner
 from models.user import User
 from schemas.room import RoomCreate, RoomResponse
 from routers.auth import get_current_user
+from models.media import MediaAsset
 
 router = APIRouter(
     prefix="/rooms",
@@ -16,6 +17,7 @@ router = APIRouter(
 )
 
 
+# Get all available rooms for a particular hotel
 # Get all available rooms for a particular hotel
 @router.get("/hotel/{hotel_id}")
 def get_hotel_rooms(
@@ -33,8 +35,17 @@ def get_hotel_rooms(
             detail="No available rooms found for this hotel"
         )
 
-    return [
-        {
+    result = []
+
+    for room in rooms:
+
+        images = db.query(MediaAsset).filter(
+            MediaAsset.hotel_id == hotel_id,
+            MediaAsset.room_id == room.id,
+            MediaAsset.media_type == "room"
+        ).all()
+
+        result.append({
             "id": room.id,
             "hotel_id": room.hotel_id,
             "name": room.room_type,
@@ -42,10 +53,20 @@ def get_hotel_rooms(
             "price": room.price_per_night,
             "capacity": room.capacity,
             "total_rooms": room.total_rooms,
-            "is_available": room.is_available
-        }
-        for room in rooms
-    ]
+            "is_available": room.is_available,
+
+            "images": [
+                {
+                    "id": image.id,
+                    "image_url": image.image_url,
+                    "media_type": image.media_type,
+                    "room_id": image.room_id
+                }
+                for image in images
+            ]
+        })
+
+    return result
 
 
 # Add a room to an owner's approved hotel
@@ -118,10 +139,8 @@ def create_room(
 
 
 # Get all rooms belonging to the logged-in hotel owner
-@router.get(
-    "/my-rooms",
-    response_model=list[RoomResponse]
-)
+# Get all rooms belonging to the logged-in hotel owner
+@router.get("/my-rooms")
 def get_my_rooms(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -150,4 +169,36 @@ def get_my_rooms(
         .all()
     )
 
-    return rooms
+    result = []
+
+    for room in rooms:
+
+        images = db.query(MediaAsset).filter(
+            MediaAsset.hotel_id == room.hotel_id,
+            MediaAsset.room_id == room.id,
+            MediaAsset.media_type == "room"
+        ).all()
+
+        result.append({
+            "id": room.id,
+            "hotel_id": room.hotel_id,
+            "room_type": room.room_type,
+            "description": room.description,
+            "price_per_night": room.price_per_night,
+            "capacity": room.capacity,
+            "total_rooms": room.total_rooms,
+            "is_available": room.is_available,
+            "created_at": room.created_at,
+
+            "images": [
+                {
+                    "id": image.id,
+                    "image_url": image.image_url,
+                    "media_type": image.media_type,
+                    "room_id": image.room_id
+                }
+                for image in images
+            ]
+        })
+
+    return result
