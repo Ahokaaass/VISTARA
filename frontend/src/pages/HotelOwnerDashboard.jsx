@@ -47,7 +47,7 @@ function HotelOwnerDashboard() {
   contact_phone: "",
 });
 
-  const [hotelImageFiles, setHotelImageFiles] = useState([]);
+const [hotelImageFiles, setHotelImageFiles] = useState([]);
 const [roomImageFiles, setRoomImageFiles] = useState([]);
 const [imageUploading, setImageUploading] = useState(false);
   const [selectedHotel, setSelectedHotel] = useState("");
@@ -101,6 +101,140 @@ const [imageUploading, setImageUploading] = useState(false);
     }
   };
 
+// Upload one image to Cloudinary through FastAPI
+const uploadMedia = async (
+  file,
+  hotelId,
+  mediaType,
+  roomId = null
+) => {
+  const formData = new FormData();
+
+  formData.append("hotel_id", hotelId);
+  formData.append("media_type", mediaType);
+  formData.append("file", file);
+
+  if (roomId !== null) {
+    formData.append("room_id", roomId);
+  }
+
+  return API.post("/uploads/", formData);
+};
+
+
+// Upload multiple images
+const uploadMultipleImages = async (
+  files,
+  hotelId,
+  mediaType,
+  roomId = null
+) => {
+  for (const file of files) {
+    await uploadMedia(
+      file,
+      hotelId,
+      mediaType,
+      roomId
+    );
+  }
+};
+
+
+// Delete an existing image
+const handleDeleteMedia = async (media) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this photograph?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setImageUploading(true);
+
+    await API.delete(`/uploads/${media.id}`);
+
+    setSuccessMessage("Image deleted successfully!");
+
+    await fetchDashboardData();
+
+  } catch (err) {
+    setFormError(
+      err.response?.data?.detail ||
+      "Unable to delete image."
+    );
+  } finally {
+    setImageUploading(false);
+  }
+};
+
+
+// Replace an existing image
+const handleReplaceMedia = async (media, file) => {
+  if (!file) return;
+
+  const confirmed = window.confirm(
+    "Replace this photograph with the selected image?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setImageUploading(true);
+    setFormError("");
+
+    await uploadMedia(
+      file,
+      media.hotel_id,
+      media.media_type,
+      media.room_id
+    );
+
+    await API.delete(`/uploads/${media.id}`);
+
+    setSuccessMessage("Photograph replaced successfully!");
+
+    await fetchDashboardData();
+
+  } catch (err) {
+    setFormError(
+      err.response?.data?.detail ||
+      "Unable to replace photograph."
+    );
+  } finally {
+    setImageUploading(false);
+  }
+};  
+
+// Add more photographs to an existing room
+const handleAddRoomPhotos = async (room, files) => {
+  if (!files.length) return;
+
+  try {
+    setImageUploading(true);
+    setFormError("");
+
+    await uploadMultipleImages(
+      files,
+      room.hotel_id,
+      "room",
+      room.id
+    );
+
+    setSuccessMessage(
+      "Room photographs uploaded successfully!"
+    );
+
+    await fetchDashboardData();
+
+  } catch (err) {
+    setFormError(
+      err.response?.data?.detail ||
+      "Unable to upload room photographs."
+    );
+  } finally {
+    setImageUploading(false);
+  }
+};
   useEffect(() => {
     fetchDashboardData();
   }, []);
@@ -181,8 +315,24 @@ const [imageUploading, setImageUploading] = useState(false);
         total_rooms: Number(roomData.total_rooms),
         is_available: roomData.is_available,
       };
+const response = await API.post("/rooms/", payload);
 
-      await API.post("/rooms/", payload);
+const createdRoomId = response.data.id;
+
+if (roomImageFiles.length > 0) {
+  setImageUploading(true);
+
+  await uploadMultipleImages(
+    roomImageFiles,
+    Number(selectedHotel),
+    "room",
+    createdRoomId
+  );
+}
+
+setImageUploading(false);
+
+setRoomImageFiles([]);
 
       setSuccessMessage("Room added successfully!");
 
@@ -239,19 +389,50 @@ const handleAddHotel = async (event) => {
       contact_phone: hotelData.contact_phone.trim() || null,
     };
 
-    if (editingHotelId !== null) {
-      // Update existing hotel
-      await API.put(`/hotels/${editingHotelId}`, payload);
+   let savedHotelId;
 
-      setSuccessMessage("Hotel details updated successfully!");
-    } else {
-      // Register new hotel
-      await API.post("/hotels/", payload);
+if (editingHotelId !== null) {
 
-      setSuccessMessage(
-        "Hotel registered successfully! Waiting for administrator approval."
-      );
-    }
+  // Update existing hotel
+  await API.put(
+    `/hotels/${editingHotelId}`,
+    payload
+  );
+
+  savedHotelId = editingHotelId;
+
+} else {
+
+  // Register new hotel
+  const response = await API.post(
+    "/hotels/",
+    payload
+  );
+
+  savedHotelId = response.data.id;
+}
+
+
+// Upload selected hotel photographs
+if (hotelImageFiles.length > 0) {
+
+  setImageUploading(true);
+
+  await uploadMultipleImages(
+    hotelImageFiles,
+    savedHotelId,
+    "hotel"
+  );
+
+}
+
+setHotelImageFiles([]);
+
+setSuccessMessage(
+  editingHotelId !== null
+    ? "Hotel details and photographs updated successfully!"
+    : "Hotel registered successfully! Waiting for administrator approval."
+);
 
     // Reset form
     setHotelData({
@@ -275,10 +456,15 @@ const handleAddHotel = async (event) => {
   } catch (err) {
     console.error("Hotel save error:", err);
 
-    setFormError(
-      err.response?.data?.detail ||
-      "Unable to save hotel details. Please try again."
-    );
+    const detail = err.response?.data?.detail;
+
+const errorMessage = Array.isArray(detail)
+  ? detail.map((item) => item.msg).join(", ")
+  : typeof detail === "string"
+    ? detail
+    : "Unable to save hotel details. Please try again.";
+
+setFormError(errorMessage);
   } finally {
     setSubmitting(false);
   }
@@ -577,7 +763,58 @@ const handleDeleteHotel = async (hotel) => {
             />
             Available for booking
           </label>
+<div className="owner-image-manager">
 
+  <h3>Room Photographs</h3>
+
+  <p>
+    Select multiple photographs of this room.
+  </p>
+
+  <label className="owner-image-upload">
+
+    <Plus size={20} />
+
+    Choose Room Photographs
+
+    <input
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      multiple
+      hidden
+      onChange={(event) => {
+        setRoomImageFiles(
+          Array.from(event.target.files || [])
+        );
+      }}
+    />
+
+  </label>
+
+  {roomImageFiles.length > 0 && (
+    <div className="owner-selected-files">
+
+      {roomImageFiles.map((file, index) => (
+        <div key={`${file.name}-${index}`}>
+          <span>{file.name}</span>
+
+          <button
+            type="button"
+            onClick={() => {
+              setRoomImageFiles((previous) =>
+                previous.filter((_, i) => i !== index)
+              );
+            }}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      ))}
+
+    </div>
+  )}
+
+</div>
           <div className="owner-form-actions">
             <button
               type="button"
@@ -638,28 +875,75 @@ const handleDeleteHotel = async (hotel) => {
                 <div className="owner-room-list">
                   {hotel.rooms.map((room) => (
                     <div className="owner-room-item" key={room.id}>
-                     <div className="owner-room-image">
-  {room.images?.find(
+                     <div className="owner-room-gallery">
+
+  {room.images?.filter(
     (image) =>
       image.media_type === "room" &&
       Number(image.room_id) === Number(room.id)
-  ) ? (
-    <img
-      src={
-        room.images.find(
-          (image) =>
-            image.media_type === "room" &&
-            Number(image.room_id) === Number(room.id)
-        ).image_url
-      }
-      alt={room.room_type}
-      loading="lazy"
-    />
-  ) : (
+  ).map((image) => (
+
+    <div
+      className="owner-managed-image"
+      key={image.id}
+    >
+
+      <img
+        src={image.image_url}
+        alt={room.room_type}
+        loading="lazy"
+      />
+
+      <div className="owner-image-actions">
+
+        <label className="owner-image-action">
+
+          <Pencil size={13} />
+          Replace
+
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            disabled={imageUploading}
+            onChange={(event) => {
+              handleReplaceMedia(
+                image,
+                event.target.files?.[0]
+              );
+
+              event.target.value = "";
+            }}
+          />
+
+        </label>
+
+        <button
+          type="button"
+          className="owner-image-delete"
+          disabled={imageUploading}
+          onClick={() => handleDeleteMedia(image)}
+        >
+          <Trash2 size={13} />
+          Delete
+        </button>
+
+      </div>
+
+    </div>
+
+  ))}
+
+  {(!room.images ||
+    room.images.filter(
+      (image) => image.media_type === "room"
+    ).length === 0
+  ) && (
     <div className="owner-room-image-placeholder">
       <BedDouble size={23} />
     </div>
   )}
+
 </div>
 
                       <div className="owner-room-details">
@@ -682,7 +966,29 @@ const handleDeleteHotel = async (hotel) => {
                           <p>{room.description}</p>
                         )}
                       </div>
+<label className="owner-image-upload owner-room-add-image">
 
+  <Plus size={16} />
+  Add More Photos
+
+  <input
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    multiple
+    hidden
+    disabled={imageUploading}
+    onChange={(event) => {
+      const files = Array.from(
+        event.target.files || []
+      );
+
+      handleAddRoomPhotos(room, files);
+
+      event.target.value = "";
+    }}
+  />
+
+</label>
                       <span
                         className={`owner-hotel-status ${
                           room.is_available ? "approved" : "rejected"
@@ -975,6 +1281,99 @@ const handleDeleteHotel = async (hotel) => {
       onChange={handleHotelChange}
       maxLength={15}
     />
+
+<div className="owner-image-manager">
+
+  <h3>Hotel Photographs</h3>
+
+  <p>
+    Upload attractive photographs of your hotel.
+    JPG, PNG and WEBP formats are supported.
+  </p>
+
+  {/* Existing hotel images */}
+  {editingHotelId !== null && (
+    <div className="owner-image-grid">
+
+      {(
+        hotels.find(
+          (hotel) => hotel.id === editingHotelId
+        )?.images || []
+      )
+        .filter((image) => image.media_type === "hotel")
+        .map((image) => (
+          <div className="owner-managed-image" key={image.id}>
+
+            <img
+              src={image.image_url}
+              alt="Hotel"
+            />
+
+            <div className="owner-image-actions">
+
+              <label className="owner-image-action">
+                <Pencil size={14} />
+                Replace
+
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  disabled={imageUploading}
+                  onChange={(event) => {
+                    handleReplaceMedia(
+                      image,
+                      event.target.files?.[0]
+                    );
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+
+              <button
+                type="button"
+                className="owner-image-delete"
+                disabled={imageUploading}
+                onClick={() => handleDeleteMedia(image)}
+              >
+                <Trash2 size={14} />
+                Delete
+              </button>
+
+            </div>
+          </div>
+        ))}
+
+    </div>
+  )}
+
+  <label className="owner-image-upload">
+
+    <Plus size={20} />
+
+    Add More Hotel Photographs
+
+    <input
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      multiple
+      hidden
+      onChange={(event) => {
+        setHotelImageFiles(
+          Array.from(event.target.files || [])
+        );
+      }}
+    />
+
+  </label>
+
+  {hotelImageFiles.length > 0 && (
+    <p className="owner-message">
+      {hotelImageFiles.length} new photograph(s) selected.
+    </p>
+  )}
+
+</div>
 
     <div className="owner-form-actions">
       <button
