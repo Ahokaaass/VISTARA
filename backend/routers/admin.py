@@ -1,12 +1,11 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models.hotel import Hotel
 from models.user import User
 from routers.auth import get_current_user
-from fastapi import APIRouter, Depends, HTTPException, status, Query
 from models.media import MediaAsset
 from models.room import Room
 
