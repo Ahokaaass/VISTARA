@@ -162,3 +162,135 @@
   object-fit: cover;
   border-radius: 7px;
 }
+
+/* Image Management */
+
+.owner-image-manager {
+  margin-top: 25px;
+  padding: 22px;
+  border: 1px solid #e5e9e5;
+  border-radius: 12px;
+  background: #fbfcfa;
+}
+
+.owner-image-manager h3 {
+  color: #234b3e;
+  margin-bottom: 8px;
+}
+
+.owner-image-manager p {
+  color: #84908a;
+  margin-bottom: 15px;
+}
+
+.owner-image-grid,
+.owner-room-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin: 18px 0;
+}
+
+.owner-managed-image {
+  width: 180px;
+  overflow: hidden;
+  border: 1px solid #e2e7e2;
+  border-radius: 10px;
+  background: white;
+}
+
+.owner-managed-image img {
+  width: 100%;
+  height: 125px;
+  object-fit: cover;
+  display: block;
+}
+
+.owner-image-actions {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 9px 5px;
+  gap: 5px;
+}
+
+.owner-image-action,
+.owner-image-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+}
+
+.owner-image-action {
+  color: #2f7d64;
+}
+
+.owner-image-delete {
+  color: #bd5555;
+}
+
+.owner-image-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 18px;
+  border: 1px dashed #2f7d64;
+  border-radius: 9px;
+  background: #eff7f2;
+  color: #2f7d64;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.owner-image-upload:hover {
+  background: #e2f0e8;
+}
+
+.owner-selected-files {
+  margin-top: 15px;
+}
+
+.owner-selected-files > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px;
+  margin-bottom: 7px;
+  background: white;
+  border: 1px solid #e5e9e5;
+  border-radius: 7px;
+  font-size: 13px;
+  gap: 10px;
+}
+
+.owner-selected-files button {
+  border: none;
+  background: transparent;
+  color: #bd5555;
+  cursor: pointer;
+}
+
+.owner-room-add-image {
+  margin-top: 12px;
+  font-size: 12px;
+  padding: 9px 12px;
+}
+
+.owner-room-gallery .owner-managed-image {
+  width: 155px;
+}
+
+@media (max-width: 600px) {
+  .owner-managed-image {
+    width: 145px;
+  }
+
+  .owner-image-manager {
+    padding: 14px;
+  }
+}
