@@ -168,7 +168,7 @@ const handleDeleteMedia = async (media) => {
 };
 
 
-// Replace an existing image
+// Replace an existing hotel or room photograph
 const handleReplaceMedia = async (media, file) => {
   if (!file) return;
 
@@ -181,29 +181,42 @@ const handleReplaceMedia = async (media, file) => {
   try {
     setImageUploading(true);
     setFormError("");
+    setSuccessMessage("");
 
-    await uploadMedia(
-      file,
-      media.hotel_id,
-      media.media_type,
-      media.room_id
+    const formData = new FormData();
+    formData.append("file", file);
+
+    // Call the new PUT replacement endpoint
+    await API.put(
+      `/uploads/${media.id}`,
+      formData
     );
 
-    await API.delete(`/uploads/${media.id}`);
+    setSuccessMessage(
+      "Photograph replaced successfully!"
+    );
 
-    setSuccessMessage("Photograph replaced successfully!");
-
+    // Refresh hotel and room photographs
     await fetchDashboardData();
 
   } catch (err) {
+    console.error("Replace image error:", err);
+
+    const detail = err.response?.data?.detail;
+
     setFormError(
-      err.response?.data?.detail ||
-      "Unable to replace photograph."
+      typeof detail === "string"
+        ? detail
+        : Array.isArray(detail)
+          ? detail.map((item) => item.msg).join(", ")
+          : "Unable to replace photograph. Please try again."
     );
+
   } finally {
     setImageUploading(false);
   }
-};  
+};
+
 
 // Add more photographs to an existing room
 const handleAddRoomPhotos = async (room, files) => {
