@@ -202,11 +202,11 @@ def approve_hotel(
             detail="Hotel not found."
         )
 
-    if hotel.approval_status != "pending":
+    if hotel.approval_status not in ["pending", "rejected"]:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only pending hotels can be approved."
-        )
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Only pending or rejected hotels can be approved."
+    )
 
     hotel.approval_status = "approved"
 
