@@ -152,7 +152,7 @@ const fetchAdminHotelDetails = async (hotelId) => {
   // Approve a hotel
   const handleApprove = async (hotelId) => {
     const confirmed = window.confirm(
-      "Are you sure you want to approve this hotel?"
+      "Are you sure you want to approve/re-approve this hotel?"
     );
 
     if (!confirmed) return;
@@ -592,14 +592,16 @@ const fetchAdminHotelDetails = async (hotelId) => {
                 View Full Details
               </button>
 
-              {hotel.approval_status === "pending" && (
+              {["pending", "rejected"].includes(hotel.approval_status) && (
                 <>
                   <button
                     className="admin-approve-button"
                     disabled={processingHotel === hotel.id}
                     onClick={() => handleApprove(hotel.id)}
                   >
-                    Approve
+                     {hotel.approval_status === "rejected"
+    ? "Re-approve"
+    : "Approve"}
                   </button>
 
                   <button
