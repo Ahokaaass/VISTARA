@@ -4564,3 +4564,161 @@
     margin-left: 57px;
   }
 }
+
+
+/* Clickable dashboard cards */
+.admin-stat-clickable {
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-stat-clickable:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+}
+
+/* Hotel filters */
+.admin-hotel-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.admin-hotel-filters button {
+  padding: 11px 20px;
+  border: 1px solid #dce5df;
+  border-radius: 8px;
+  background: white;
+  color: #194638;
+  cursor: pointer;
+}
+
+.admin-hotel-filters button.active {
+  background: #194638;
+  color: white;
+}
+
+/* Hotel images */
+.admin-hotel-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.admin-hotel-images img {
+  width: 130px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.admin-no-image {
+  width: 130px;
+  height: 100px;
+  display: grid;
+  place-items: center;
+  background: #f0f3ef;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+/* Hotel status */
+.admin-status-badge {
+  display: inline-block;
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-status-badge.approved {
+  background: #e4f3e9;
+  color: #247348;
+}
+
+.admin-status-badge.pending {
+  background: #fff1d9;
+  color: #a16b16;
+}
+
+.admin-status-badge.rejected {
+  background: #fbe8e5;
+  color: #b34c43;
+}
+
+.admin-view-button {
+  background: #eaf2ed;
+  color: #194638;
+  border: 1px solid #cbded1;
+  border-radius: 7px;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+
+/* Hotel details modal */
+.admin-details-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.admin-details-modal {
+  position: relative;
+  background: white;
+  width: 100%;
+  max-width: 850px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 30px;
+  border-radius: 14px;
+}
+
+.admin-details-close {
+  position: sticky;
+  float: right;
+  top: 0;
+  border: none;
+  background: #edf2ee;
+  padding: 9px 13px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.admin-details-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 15px 0 25px;
+}
+
+.admin-details-gallery img {
+  width: 180px;
+  height: 130px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.admin-room-details {
+  border: 1px solid #e4e9e5;
+  border-radius: 10px;
+  padding: 18px;
+  margin: 15px 0;
+}
+
+@media (max-width: 600px) {
+  .admin-details-modal {
+    padding: 20px;
+  }
+
+  .admin-details-gallery img {
+    width: 125px;
+    height: 100px;
+  }
+}
