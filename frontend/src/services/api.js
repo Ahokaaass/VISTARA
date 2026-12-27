@@ -3,10 +3,7 @@ import axios from "axios";
 
 const API = axios.create({
   baseURL: "http://127.0.0.1:8000",
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+});;
 
 // Automatically attach the access token to API requests
 API.interceptors.request.use(
