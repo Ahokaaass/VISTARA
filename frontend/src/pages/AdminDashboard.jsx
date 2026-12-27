@@ -40,6 +40,13 @@ function AdminDashboard() {
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [processingHotel, setProcessingHotel] = useState(null);
+  // All hotel management states
+const [adminHotels, setAdminHotels] = useState([]);
+const [hotelFilter, setHotelFilter] = useState("all");
+
+const [selectedHotel, setSelectedHotel] = useState(null);
+const [detailsLoading, setDetailsLoading] = useState(false);
+const [detailsError, setDetailsError] = useState("");
 
   const menuItems = [
     { name: "Dashboard", icon: LayoutDashboard },
@@ -77,17 +84,70 @@ function AdminDashboard() {
     }
   };
 
+  // Fetch all hotels by approval status
+const fetchAdminHotels = async (status = "all") => {
+  try {
+    setHotelsLoading(true);
+    setActionError("");
+
+    const response = await API.get("/admin/hotels", {
+      params: status === "all" ? {} : { status }
+    });
+
+    setAdminHotels(response.data);
+
+  } catch (err) {
+    console.error("Admin hotels error:", err);
+    setActionError(
+      err.response?.data?.detail ||
+      "Unable to load hotels."
+    );
+  } finally {
+    setHotelsLoading(false);
+  }
+};
+
+// Fetch complete hotel information
+const fetchAdminHotelDetails = async (hotelId) => {
+  try {
+    setDetailsLoading(true);
+    setDetailsError("");
+    setSelectedHotel(null);
+
+    const response = await API.get(
+      `/admin/hotels/${hotelId}/details`
+    );
+
+    setSelectedHotel(response.data);
+
+  } catch (err) {
+    console.error("Hotel details error:", err);
+
+    setDetailsError(
+      err.response?.data?.detail ||
+      "Unable to load hotel details."
+    );
+  } finally {
+    setDetailsLoading(false);
+  }
+};
+
   useEffect(() => {
     fetchDashboardStats();
   }, []);
 
-  useEffect(() => {
-    if (activeMenu === "Hotel Approvals") {
-      setActionMessage("");
-      setActionError("");
-      fetchPendingHotels();
-    }
-  }, [activeMenu]);
+ useEffect(() => {
+  if (activeMenu === "Hotel Approvals") {
+    setActionMessage("");
+    setActionError("");
+    fetchPendingHotels();
+  }
+
+  if (activeMenu === "Hotel Management") {
+    setSelectedHotel(null);
+    fetchAdminHotels(hotelFilter);
+  }
+}, [activeMenu, hotelFilter]);
 
   // Approve a hotel
   const handleApprove = async (hotelId) => {
@@ -109,6 +169,7 @@ function AdminDashboard() {
       setActionMessage(response.data.message);
       await fetchPendingHotels();
       await fetchDashboardStats();
+      await fetchAdminHotels(hotelFilter);
     } catch (err) {
       setActionError(
         err.response?.data?.detail || "Unable to approve this hotel."
@@ -137,6 +198,7 @@ function AdminDashboard() {
 
       setActionMessage(response.data.message);
       await fetchPendingHotels();
+      await fetchAdminHotels(hotelFilter);
       await fetchDashboardStats();
     } catch (err) {
       setActionError(
@@ -155,37 +217,42 @@ function AdminDashboard() {
   };
 
   const statCards = [
-    {
-      title: "Total Hotels",
-      value: stats.total_hotels,
-      icon: Building2,
-      color: "green"
-    },
-    {
-      title: "Pending Approvals",
-      value: stats.pending_hotels,
-      icon: Clock,
-      color: "orange"
-    },
-    {
-      title: "Approved Hotels",
-      value: stats.approved_hotels,
-      icon: CheckCircle,
-      color: "blue"
-    },
-    {
-      title: "Rejected Hotels",
-      value: stats.rejected_hotels,
-      icon: XCircle,
-      color: "red"
-    },
-    {
-      title: "Registered Users",
-      value: stats.total_users,
-      icon: UserRound,
-      color: "purple"
-    }
-  ];
+  {
+    title: "Total Hotels",
+    value: stats.total_hotels,
+    icon: Building2,
+    color: "green",
+    filter: "all"
+  },
+  {
+    title: "Pending Approvals",
+    value: stats.pending_hotels,
+    icon: Clock,
+    color: "orange",
+    filter: "pending"
+  },
+  {
+    title: "Approved Hotels",
+    value: stats.approved_hotels,
+    icon: CheckCircle,
+    color: "blue",
+    filter: "approved"
+  },
+  {
+    title: "Rejected Hotels",
+    value: stats.rejected_hotels,
+    icon: XCircle,
+    color: "red",
+    filter: "rejected"
+  },
+  {
+    title: "Registered Users",
+    value: stats.total_users,
+    icon: UserRound,
+    color: "purple",
+    filter: null
+  }
+];
 
   return (
     <div className="admin-dashboard">
@@ -277,9 +344,31 @@ function AdminDashboard() {
 
                   return (
                     <div
-                      className={`admin-stat-card ${card.color}`}
-                      key={card.title}
-                    >
+  className={`admin-stat-card ${card.color} ${
+    card.filter !== null ? "admin-stat-clickable" : ""
+  }`}
+  key={card.title}
+  onClick={() => {
+    if (card.filter !== null) {
+      setHotelFilter(card.filter);
+      setSelectedHotel(null);
+      setActiveMenu("Hotel Management");
+    }
+  }}
+  role={card.filter !== null ? "button" : undefined}
+  tabIndex={card.filter !== null ? 0 : undefined}
+  onKeyDown={(event) => {
+    if (
+      card.filter !== null &&
+      (event.key === "Enter" || event.key === " ")
+    ) {
+      event.preventDefault();
+      setHotelFilter(card.filter);
+      setSelectedHotel(null);
+      setActiveMenu("Hotel Management");
+    }
+  }}
+>
                       <div className="admin-stat-info">
                         <p>{card.title}</p>
                         <h3>{card.value}</h3>
@@ -403,6 +492,263 @@ function AdminDashboard() {
 
           </section>
         )}
+
+
+{/* Hotel Management */}
+{activeMenu === "Hotel Management" && (
+  <section className="admin-content">
+
+    <div className="admin-section-heading">
+      <h2>Hotel Management</h2>
+      <p>View and manage all registered hotels.</p>
+    </div>
+
+    <div className="admin-hotel-filters">
+      {["all", "pending", "approved", "rejected"].map(
+        (status) => (
+          <button
+            key={status}
+            className={
+              hotelFilter === status ? "active" : ""
+            }
+            onClick={() => {
+              setHotelFilter(status);
+              setSelectedHotel(null);
+            }}
+          >
+            {status === "all"
+              ? "All Hotels"
+              : status.charAt(0).toUpperCase() +
+                status.slice(1)}
+          </button>
+        )
+      )}
+    </div>
+
+    {actionError && (
+      <p className="admin-error">{actionError}</p>
+    )}
+
+    {hotelsLoading ? (
+      <p className="admin-loading">Loading hotels...</p>
+    ) : adminHotels.length === 0 ? (
+      <div className="admin-empty-state">
+        <Hotel size={40} />
+        <h3>No hotels found</h3>
+        <p>No hotels are available in this category.</p>
+      </div>
+    ) : (
+      <div className="admin-approval-list">
+
+        {adminHotels.map((hotel) => (
+          <article
+            className="admin-hotel-card"
+            key={hotel.id}
+          >
+
+            <div className="admin-hotel-images">
+              {hotel.images?.length > 0 ? (
+                hotel.images.slice(0, 3).map((image) => (
+                  <img
+                    key={image.id}
+                    src={image.image_url}
+                    alt={hotel.hotel_name}
+                  />
+                ))
+              ) : (
+                <div className="admin-no-image">
+                  No photographs
+                </div>
+              )}
+            </div>
+
+            <div className="admin-hotel-details">
+              <h3>{hotel.hotel_name}</h3>
+
+              <p>
+                <MapPin size={16} />
+                {hotel.city}, {hotel.state}, {hotel.country}
+              </p>
+
+              <p>{hotel.address}</p>
+
+              <p>Rating: {hotel.star_rating} / 5</p>
+
+              <span
+                className={`admin-status-badge ${hotel.approval_status}`}
+              >
+                {hotel.approval_status.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="admin-hotel-actions">
+
+              <button
+                className="admin-view-button"
+                onClick={() =>
+                  fetchAdminHotelDetails(hotel.id)
+                }
+              >
+                View Full Details
+              </button>
+
+              {hotel.approval_status === "pending" && (
+                <>
+                  <button
+                    className="admin-approve-button"
+                    disabled={processingHotel === hotel.id}
+                    onClick={() => handleApprove(hotel.id)}
+                  >
+                    Approve
+                  </button>
+
+                  <button
+                    className="admin-reject-button"
+                    disabled={processingHotel === hotel.id}
+                    onClick={() => handleReject(hotel.id)}
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
+
+            </div>
+
+          </article>
+        ))}
+
+      </div>
+    )}
+
+  </section>
+)}
+
+{/* Hotel Details Modal */}
+{(detailsLoading || detailsError || selectedHotel) && (
+  <div className="admin-details-overlay">
+
+    <div className="admin-details-modal">
+
+      <button
+        className="admin-details-close"
+        onClick={() => {
+          setSelectedHotel(null);
+          setDetailsError("");
+        }}
+      >
+        ✕
+      </button>
+
+      {detailsLoading ? (
+        <p>Loading hotel details...</p>
+      ) : detailsError ? (
+        <p className="admin-error">{detailsError}</p>
+      ) : selectedHotel && (
+        <>
+          <h2>{selectedHotel.hotel_name}</h2>
+
+          <span
+            className={`admin-status-badge ${selectedHotel.approval_status}`}
+          >
+            {selectedHotel.approval_status.toUpperCase()}
+          </span>
+
+          <p>{selectedHotel.description}</p>
+
+          <p>
+            <strong>Address:</strong>{" "}
+            {selectedHotel.address}
+          </p>
+
+          <p>
+            <strong>Location:</strong>{" "}
+            {selectedHotel.city}, {selectedHotel.state},{" "}
+            {selectedHotel.country}
+          </p>
+
+          <p>
+            <strong>Rating:</strong>{" "}
+            {selectedHotel.star_rating} / 5
+          </p>
+
+          <p>
+            <strong>Email:</strong>{" "}
+            {selectedHotel.contact_email || "Not provided"}
+          </p>
+
+          <p>
+            <strong>Phone:</strong>{" "}
+            {selectedHotel.contact_phone || "Not provided"}
+          </p>
+
+          <h3>Hotel Photographs</h3>
+
+          <div className="admin-details-gallery">
+            {selectedHotel.images?.length > 0 ? (
+              selectedHotel.images.map((image) => (
+                <img
+                  key={image.id}
+                  src={image.image_url}
+                  alt="Hotel"
+                />
+              ))
+            ) : (
+              <p>No hotel photographs uploaded.</p>
+            )}
+          </div>
+
+          <h3>Registered Rooms</h3>
+
+          {selectedHotel.rooms?.length > 0 ? (
+            selectedHotel.rooms.map((room) => (
+              <div
+                className="admin-room-details"
+                key={room.id}
+              >
+                <h4>{room.room_type}</h4>
+
+                <p>{room.description}</p>
+
+                <p>
+                  ₹{Number(
+                    room.price_per_night
+                  ).toLocaleString("en-IN")} / night
+                </p>
+
+                <p>
+                  Capacity: {room.capacity} guests
+                </p>
+
+                <p>
+                  Total rooms: {room.total_rooms}
+                </p>
+
+                <div className="admin-details-gallery">
+                  {room.images?.length > 0 ? (
+                    room.images.map((image) => (
+                      <img
+                        key={image.id}
+                        src={image.image_url}
+                        alt={room.room_type}
+                      />
+                    ))
+                  ) : (
+                    <p>No room photographs uploaded.</p>
+                  )}
+                </div>
+              </div>
+            ))
+          ) : (
+            <p>No rooms registered.</p>
+          )}
+
+        </>
+      )}
+
+    </div>
+  </div>
+)}
+
 
         {/* Other Sections */}
         {activeMenu !== "Dashboard" &&
