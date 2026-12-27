@@ -46,6 +46,10 @@ function HotelOwnerDashboard() {
   contact_email: "",
   contact_phone: "",
 });
+
+  const [hotelImageFiles, setHotelImageFiles] = useState([]);
+const [roomImageFiles, setRoomImageFiles] = useState([]);
+const [imageUploading, setImageUploading] = useState(false);
   const [selectedHotel, setSelectedHotel] = useState("");
 
   const [roomData, setRoomData] = useState({
