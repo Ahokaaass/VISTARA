@@ -6,3 +6,4 @@ from .room import Room
 from .booking import Booking
 from .review import Review
 from .media import MediaAsset
+from models.password_reset import PasswordReset
