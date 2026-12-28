@@ -7,6 +7,7 @@ from routers.reviews import router as reviews_router
 from routers.hotels import router as hotels_router
 from routers.admin import router as admin_router
 from routers.uploads import router as uploads_router
+from models.password_reset import PasswordReset
 
 from database import Base, engine
 from models import (
