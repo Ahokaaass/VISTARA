@@ -17,6 +17,7 @@ from models.user import User
 from models.hotel_owner import HotelOwner
 from schemas.auth import UserRegister, UserLogin, UserResponse
 
+
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"]
@@ -25,10 +26,15 @@ router = APIRouter(
 bearer_scheme = HTTPBearer()
 
 
+# --------------------------------------------------
+# USER REGISTRATION
+# --------------------------------------------------
 
-# User Registration
 @router.post("/register", response_model=UserResponse, status_code=201)
-def register_user(user_data: UserRegister, db: Session = Depends(get_db)):
+def register_user(
+    user_data: UserRegister,
+    db: Session = Depends(get_db)
+):
 
     existing_user = db.query(User).filter(
         User.email == user_data.email
@@ -106,30 +112,46 @@ def register_user(user_data: UserRegister, db: Session = Depends(get_db)):
         raise
 
 
+# --------------------------------------------------
+# USER LOGIN WITH ROLE VALIDATION
+# --------------------------------------------------
 
-# User Login
 @router.post("/login")
-def login_user(user_data: UserLogin, db: Session = Depends(get_db)):
+def login_user(
+    user_data: UserLogin,
+    db: Session = Depends(get_db)
+):
 
+    # Find user by email
     user = db.query(User).filter(
         User.email == user_data.email
     ).first()
 
+    # Verify email and password
     if not user or not verify_password(
         user_data.password,
         user.hashed_password
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password"
+            detail="Invalid email, password or account type."
         )
 
+    # Verify selected login role
+    if user.role != user_data.role:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid email, password or account type."
+        )
+
+    # Check whether account is active
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is inactive"
         )
 
+    # Generate JWT tokens
     token_data = {
         "sub": str(user.id),
         "role": user.role
@@ -150,7 +172,10 @@ def login_user(user_data: UserLogin, db: Session = Depends(get_db)):
     }
 
 
-# Renew access token
+# --------------------------------------------------
+# RENEW ACCESS TOKEN
+# --------------------------------------------------
+
 @router.post("/refresh")
 def refresh_access_token(
     refresh_token: str = Body(..., embed=True),
@@ -198,11 +223,15 @@ def refresh_access_token(
     }
 
 
-# Get the currently logged-in user
+# --------------------------------------------------
+# GET CURRENT LOGGED-IN USER
+# --------------------------------------------------
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
     db: Session = Depends(get_db)
 ):
+
     token = credentials.credentials
     payload = verify_access_token(token)
 
@@ -233,11 +262,15 @@ def get_current_user(
     return user
 
 
-# Get logged-in user details
+# --------------------------------------------------
+# GET LOGGED-IN USER DETAILS
+# --------------------------------------------------
+
 @router.get("/me")
 def get_my_profile(
     current_user: User = Depends(get_current_user)
 ):
+
     return {
         "id": current_user.id,
         "full_name": current_user.full_name,
