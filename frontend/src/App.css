@@ -4722,3 +4722,35 @@
     height: 100px;
   }
 }
+
+
+.auth-success-message {
+  background: #eaf5ef;
+  color: #245c43;
+  border: 1px solid #b8dbc7;
+  padding: 13px 15px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 15px 0;
+}
+
+.auth-error-message {
+  background: #fff0ef;
+  color: #b42318;
+  border: 1px solid #f2c2bd;
+  padding: 13px 15px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 15px 0;
+}
+
+.auth-form-container .back-home {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 30px;
+  text-decoration: none;
+}
