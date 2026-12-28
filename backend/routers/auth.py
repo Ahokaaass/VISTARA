@@ -1,4 +1,10 @@
 
+import os
+import secrets
+import hashlib
+
+from datetime import datetime, timedelta, timezone
+
 from core.security import (
     create_access_token,
     create_refresh_token,
@@ -8,6 +14,8 @@ from core.security import (
     verify_password
 )
 
+from core.email_service import send_password_reset_email
+
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi import APIRouter, Depends, HTTPException, status, Body
 from sqlalchemy.orm import Session
@@ -15,7 +23,15 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models.user import User
 from models.hotel_owner import HotelOwner
-from schemas.auth import UserRegister, UserLogin, UserResponse
+from models.password_reset import PasswordReset
+
+from schemas.auth import (
+    UserRegister,
+    UserLogin,
+    UserResponse,
+    ForgotPasswordRequest,
+    ResetPasswordRequest
+)
 
 
 router = APIRouter(
@@ -24,6 +40,16 @@ router = APIRouter(
 )
 
 bearer_scheme = HTTPBearer()
+
+RESET_TOKEN_EXPIRE_MINUTES = 15
+
+
+# --------------------------------------------------
+# HELPER: HASH RESET TOKEN
+# --------------------------------------------------
+
+def hash_reset_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 # --------------------------------------------------
@@ -52,7 +78,6 @@ def register_user(
             detail="Invalid role. Choose customer or hotel_owner."
         )
 
-    # Validate hotel owner business details
     if user_data.role == "hotel_owner":
 
         if not all([
@@ -88,7 +113,6 @@ def register_user(
         db.add(new_user)
         db.flush()
 
-        # Create hotel owner profile
         if user_data.role == "hotel_owner":
 
             new_owner = HotelOwner(
@@ -122,12 +146,10 @@ def login_user(
     db: Session = Depends(get_db)
 ):
 
-    # Find user by email
     user = db.query(User).filter(
         User.email == user_data.email
     ).first()
 
-    # Verify email and password
     if not user or not verify_password(
         user_data.password,
         user.hashed_password
@@ -137,21 +159,18 @@ def login_user(
             detail="Invalid email, password or account type."
         )
 
-    # Verify selected login role
     if user.role != user_data.role:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid email, password or account type."
         )
 
-    # Check whether account is active
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is inactive"
         )
 
-    # Generate JWT tokens
     token_data = {
         "sub": str(user.id),
         "role": user.role
@@ -169,6 +188,141 @@ def login_user(
         "full_name": user.full_name,
         "email": user.email,
         "role": user.role
+    }
+
+
+# --------------------------------------------------
+# FORGOT PASSWORD
+# --------------------------------------------------
+
+@router.post("/forgot-password")
+def forgot_password(
+    request: ForgotPasswordRequest,
+    db: Session = Depends(get_db)
+):
+
+    generic_message = (
+        "If an account exists with this email address, "
+        "a password reset link will be sent."
+    )
+
+    user = db.query(User).filter(
+        User.email == request.email
+    ).first()
+
+    # Do not reveal whether an email is registered.
+    if user is None or not user.is_active:
+        return {"message": generic_message}
+
+    # Invalidate previous unused reset tokens for this user.
+    db.query(PasswordReset).filter(
+        PasswordReset.user_id == user.id,
+        PasswordReset.is_used == False
+    ).update(
+        {"is_used": True},
+        synchronize_session=False
+    )
+
+    # Generate a secure random token.
+    reset_token = secrets.token_urlsafe(32)
+
+    # Store only the hashed token.
+    token_hash = hash_reset_token(reset_token)
+
+    expires_at = datetime.now(timezone.utc) + timedelta(
+        minutes=RESET_TOKEN_EXPIRE_MINUTES
+    )
+
+    reset_record = PasswordReset(
+        user_id=user.id,
+        token_hash=token_hash,
+        expires_at=expires_at,
+        is_used=False
+    )
+
+    db.add(reset_record)
+    db.commit()
+
+    # Send the original token through email.
+    try:
+        send_password_reset_email(
+            recipient_email=user.email,
+            reset_token=reset_token
+        )
+
+    except Exception:
+        # Invalidate the token if email delivery fails.
+        reset_record.is_used = True
+        db.commit()
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to send the password reset email. Please try again later."
+        )
+
+    return {"message": generic_message}
+
+
+# --------------------------------------------------
+# RESET PASSWORD
+# --------------------------------------------------
+
+@router.post("/reset-password")
+def reset_password(
+    request: ResetPasswordRequest,
+    db: Session = Depends(get_db)
+):
+
+    # Hash the token received from the reset link.
+    token_hash = hash_reset_token(request.token)
+
+    reset_record = db.query(PasswordReset).filter(
+        PasswordReset.token_hash == token_hash
+    ).first()
+
+    if reset_record is None or reset_record.is_used:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or already used password reset link."
+        )
+
+    now = datetime.now(timezone.utc)
+
+    # Check token expiration.
+    expires_at = reset_record.expires_at
+
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if expires_at <= now:
+        reset_record.is_used = True
+        db.commit()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password reset link has expired. Please request a new one."
+        )
+
+    user = db.query(User).filter(
+        User.id == reset_record.user_id
+    ).first()
+
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unable to reset password for this account."
+        )
+
+    # Update the password using the existing password hashing function.
+    user.hashed_password = hash_password(request.new_password)
+
+    # Mark the token as used.
+    reset_record.is_used = True
+
+    db.commit()
+
+    return {
+        "message": "Your password has been reset successfully. Please log in with your new password."
     }
 
 
