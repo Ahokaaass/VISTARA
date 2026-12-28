@@ -35,3 +35,13 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+# Forgot Password Schema
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+# Reset Password Schema
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str = Field(..., min_length=8, max_length=128)
