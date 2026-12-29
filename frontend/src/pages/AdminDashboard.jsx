@@ -1,5 +1,6 @@
 
 import { useState, useEffect } from "react";
+import ImagePreview from "../components/ImagePreview";
 
 import {
   LayoutDashboard,
@@ -549,11 +550,11 @@ const fetchAdminHotelDetails = async (hotelId) => {
             <div className="admin-hotel-images">
               {hotel.images?.length > 0 ? (
                 hotel.images.slice(0, 3).map((image) => (
-                  <img
-                    key={image.id}
-                    src={image.image_url}
-                    alt={hotel.hotel_name}
-                  />
+                 <ImagePreview
+  key={image.id}
+  src={image.image_url}
+  alt={`${hotel.hotel_name} photograph`}
+/>
                 ))
               ) : (
                 <div className="admin-no-image">
@@ -688,11 +689,11 @@ const fetchAdminHotelDetails = async (hotelId) => {
           <div className="admin-details-gallery">
             {selectedHotel.images?.length > 0 ? (
               selectedHotel.images.map((image) => (
-                <img
-                  key={image.id}
-                  src={image.image_url}
-                  alt="Hotel"
-                />
+                <ImagePreview
+  key={image.id}
+  src={image.image_url}
+  alt="Hotel photograph"
+/>
               ))
             ) : (
               <p>No hotel photographs uploaded.</p>
@@ -728,11 +729,11 @@ const fetchAdminHotelDetails = async (hotelId) => {
                 <div className="admin-details-gallery">
                   {room.images?.length > 0 ? (
                     room.images.map((image) => (
-                      <img
-                        key={image.id}
-                        src={image.image_url}
-                        alt={room.room_type}
-                      />
+                      <ImagePreview
+  key={image.id}
+  src={image.image_url}
+  alt={`${room.room_type} photograph`}
+/>
                     ))
                   ) : (
                     <p>No room photographs uploaded.</p>
