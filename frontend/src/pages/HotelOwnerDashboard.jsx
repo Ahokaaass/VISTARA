@@ -1,4 +1,5 @@
 import "./HotelOwnerDashboard.css";
+import ImagePreview from "../components/ImagePreview";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
@@ -166,6 +167,7 @@ const handleDeleteMedia = async (media) => {
     setImageUploading(false);
   }
 };
+
 
 
 // Replace an existing hotel or room photograph
@@ -591,17 +593,14 @@ const handleDeleteHotel = async (hotel) => {
   {hotel.images?.some(
     (image) => image.media_type === "hotel"
   ) ? (
-    <img
-      src={
-        hotel.images.find(
-          (image) => image.media_type === "hotel"
-        ).image_url
-      }
-      alt={hotel.hotel_name}
-      onError={(e) => {
-        e.currentTarget.style.display = "none";
-      }}
-    />
+   <ImagePreview
+  src={
+    hotel.images.find(
+      (image) => image.media_type === "hotel"
+    ).image_url
+  }
+  alt={`${hotel.hotel_name} photograph`}
+/>
   ) : (
     <div className="owner-hotel-image-placeholder">
       <Hotel size={28} />
@@ -901,11 +900,10 @@ const handleDeleteHotel = async (hotel) => {
       key={image.id}
     >
 
-      <img
-        src={image.image_url}
-        alt={room.room_type}
-        loading="lazy"
-      />
+     <ImagePreview
+  src={image.image_url}
+  alt={`${room.room_type} photograph`}
+/>
 
       <div className="owner-image-actions">
 
@@ -1317,10 +1315,10 @@ const handleDeleteHotel = async (hotel) => {
         .map((image) => (
           <div className="owner-managed-image" key={image.id}>
 
-            <img
-              src={image.image_url}
-              alt="Hotel"
-            />
+            <ImagePreview
+  src={image.image_url}
+  alt="Hotel photograph"
+/>
 
             <div className="owner-image-actions">
 
