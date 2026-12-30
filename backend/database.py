@@ -1,14 +1,30 @@
-
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-# Load environment variables
-load_dotenv()
+# Explicitly load Supabase configuration
+BASE_DIR = Path(__file__).resolve().parent
+env_path = BASE_DIR / ".env.supabase"
 
-# Create database connection safely
+load_dotenv(env_path, override=True)
+
+# Validate required credentials
+required_vars = [
+    "DB_USER",
+    "DB_PASSWORD",
+    "DB_HOST",
+    "DB_PORT",
+    "DB_NAME"
+]
+
+for key in required_vars:
+    if not os.getenv(key):
+        raise ValueError(f"Missing environment variable: {key}")
+
+# Supabase database connection
 database_url = URL.create(
     drivername="postgresql+psycopg",
     username=os.getenv("DB_USER"),
@@ -18,9 +34,12 @@ database_url = URL.create(
     database=os.getenv("DB_NAME"),
 )
 
-engine = create_engine(database_url)
+engine = create_engine(
+    database_url,
+    connect_args={"sslmode": "require"},
+    pool_pre_ping=True
+)
 
-# Create database sessions
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
@@ -28,7 +47,7 @@ SessionLocal = sessionmaker(
 )
 
 Base = declarative_base()
-# Database session dependency
+
 def get_db():
     db = SessionLocal()
     try:
